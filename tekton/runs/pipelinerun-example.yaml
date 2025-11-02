@@ -1,0 +1,32 @@
+apiVersion: tekton.dev/v1beta1
+kind: PipelineRun
+metadata:
+  generateName: ci-cd-pipeline-run-
+spec:
+  pipelineRef:
+    name: ci-cd-pipeline
+  params:
+    - name: repo-url
+      value: "https://github.com/your-org/your-app"
+    - name: revision
+      value: "main"
+    - name: image-name
+      value: "docker.io/your-registry/your-app"
+    - name: image-tag
+      value: "v1.0.0"
+    - name: deployment-namespace
+      value: "production"
+    - name: test-command
+      value: "npm test"
+  workspaces:
+    - name: shared-data
+      volumeClaimTemplate:
+        spec:
+          accessModes:
+            - ReadWriteOnce
+          resources:
+            requests:
+              storage: 1Gi
+    - name: docker-credentials
+      secret:
+        secretName: docker-credentials

@@ -1,0 +1,36 @@
+apiVersion: tekton.dev/v1beta1
+kind: Task
+metadata:
+  name: run-tests
+  labels:
+    app.kubernetes.io/version: "0.1"
+spec:
+  description: |
+    Run tests on the application
+  workspaces:
+    - name: source
+      description: The workspace containing the source code
+  params:
+    - name: test-command
+      description: The command to run tests
+      type: string
+      default: "npm test"
+    - name: subdirectory
+      description: subdirectory inside the "source" workspace where the code is located
+      type: string
+      default: ""
+  steps:
+    - name: run-tests
+      image: node:18-alpine
+      workingDir: $(workspaces.source.path)/$(params.subdirectory)
+      script: |
+        #!/bin/sh
+        set -e
+
+        echo "Installing dependencies..."
+        npm install
+
+        echo "Running tests..."
+        $(params.test-command)
+
+        echo "Tests completed successfully!"

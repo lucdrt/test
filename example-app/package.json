@@ -1,0 +1,18 @@
+{
+  "name": "tekton-example-app",
+  "version": "1.0.0",
+  "description": "Example Node.js application for Tekton CI/CD",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "test": "echo \"Running tests...\" && node test.js",
+    "dev": "node index.js"
+  },
+  "keywords": ["tekton", "cicd", "example"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2"
+  },
+  "devDependencies": {}
+}

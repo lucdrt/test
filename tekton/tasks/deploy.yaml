@@ -1,0 +1,52 @@
+apiVersion: tekton.dev/v1beta1
+kind: Task
+metadata:
+  name: deploy
+  labels:
+    app.kubernetes.io/version: "0.1"
+spec:
+  description: |
+    Deploy application to Kubernetes
+  workspaces:
+    - name: source
+      description: The workspace containing the deployment manifests
+  params:
+    - name: manifest-path
+      description: Path to the Kubernetes manifest files
+      type: string
+      default: "k8s/"
+    - name: namespace
+      description: Kubernetes namespace to deploy to
+      type: string
+      default: "default"
+    - name: image
+      description: Image reference to update in the deployment
+      type: string
+      default: ""
+  steps:
+    - name: update-manifest
+      image: alpine:3.18
+      workingDir: $(workspaces.source.path)
+      script: |
+        #!/bin/sh
+        set -e
+
+        if [ -n "$(params.image)" ]; then
+          echo "Updating image reference to: $(params.image)"
+          # This is a simple example - in production use kustomize or similar
+          find $(params.manifest-path) -name "*.yaml" -type f -exec \
+            sed -i "s|IMAGE_PLACEHOLDER|$(params.image)|g" {} \;
+        fi
+
+    - name: apply-manifests
+      image: bitnami/kubectl:1.28
+      workingDir: $(workspaces.source.path)
+      script: |
+        #!/bin/bash
+        set -e
+
+        echo "Applying Kubernetes manifests..."
+        kubectl apply -f $(params.manifest-path) -n $(params.namespace)
+
+        echo "Deployment completed successfully!"
+        kubectl get all -n $(params.namespace)
