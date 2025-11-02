@@ -1,0 +1,44 @@
+apiVersion: triggers.tekton.dev/v1beta1
+kind: TriggerTemplate
+metadata:
+  name: github-pipeline-template
+spec:
+  params:
+    - name: gitrepositoryurl
+      description: The git repository URL
+    - name: gitrevision
+      description: The git revision (commit SHA)
+    - name: gitrepositoryname
+      description: The name of the repository
+    - name: gitbranch
+      description: The git branch reference
+  resourcetemplates:
+    - apiVersion: tekton.dev/v1beta1
+      kind: PipelineRun
+      metadata:
+        generateName: github-triggered-run-
+      spec:
+        pipelineRef:
+          name: ci-cd-pipeline
+        params:
+          - name: repo-url
+            value: $(tt.params.gitrepositoryurl)
+          - name: revision
+            value: $(tt.params.gitrevision)
+          - name: image-name
+            value: "ttl.sh/$(tt.params.gitrepositoryname)-$(tt.params.gitrevision)"
+          - name: image-tag
+            value: "1h"
+          - name: deployment-namespace
+            value: "default"
+          - name: test-command
+            value: "npm test"
+        workspaces:
+          - name: shared-data
+            volumeClaimTemplate:
+              spec:
+                accessModes:
+                  - ReadWriteOnce
+                resources:
+                  requests:
+                    storage: 500Mi
