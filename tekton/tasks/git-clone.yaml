@@ -37,39 +37,34 @@ spec:
       description: The precise URL that was fetched by this Task
   steps:
     - name: clone
-      image: gcr.io/tekton-releases/github.com/tektoncd/pipeline/cmd/git-init:v0.40.2
-      env:
-        - name: PARAM_URL
-          value: $(params.url)
-        - name: PARAM_REVISION
-          value: $(params.revision)
-        - name: PARAM_SUBMODULES
-          value: $(params.submodules)
-        - name: PARAM_DEPTH
-          value: $(params.depth)
-        - name: PARAM_SUBDIRECTORY
-          value: $(params.subdirectory)
-        - name: WORKSPACE_OUTPUT_PATH
-          value: $(workspaces.output.path)
+      image: alpine/git:latest
+      workingDir: $(workspaces.output.path)
       script: |
         #!/bin/sh
         set -eu
 
-        CHECKOUT_DIR="${WORKSPACE_OUTPUT_PATH}/${PARAM_SUBDIRECTORY}"
+        CHECKOUT_DIR="$(workspaces.output.path)/$(params.subdirectory)"
 
-        /ko-app/git-init \
-          -url="${PARAM_URL}" \
-          -revision="${PARAM_REVISION}" \
-          -path="${CHECKOUT_DIR}" \
-          -submodules="${PARAM_SUBMODULES}" \
-          -depth="${PARAM_DEPTH}"
-
-        cd "${CHECKOUT_DIR}"
-        RESULT_SHA="$(git rev-parse HEAD)"
-        EXIT_CODE="$?"
-        if [ "${EXIT_CODE}" != 0 ] ; then
-          exit "${EXIT_CODE}"
+        # Clone the repository
+        if [ "$(params.subdirectory)" != "" ]; then
+          git clone --depth=$(params.depth) --branch=$(params.revision) $(params.url) "${CHECKOUT_DIR}"
+        else
+          git clone --depth=$(params.depth) --branch=$(params.revision) $(params.url) .
+          CHECKOUT_DIR="$(workspaces.output.path)"
         fi
 
+        cd "${CHECKOUT_DIR}"
+
+        # Handle submodules if requested
+        if [ "$(params.submodules)" = "true" ]; then
+          git submodule update --init --recursive --depth=$(params.depth)
+        fi
+
+        # Get the commit SHA
+        RESULT_SHA="$(git rev-parse HEAD)"
+
+        # Write results
         printf "%s" "${RESULT_SHA}" > "$(results.commit.path)"
-        printf "%s" "${PARAM_URL}" > "$(results.url.path)"
+        printf "%s" "$(params.url)" > "$(results.url.path)"
+
+        echo "Successfully cloned $(params.url) at commit ${RESULT_SHA}"
